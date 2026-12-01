@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym tracker</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171c;--mu:#6b7280;--ac:#0f9d6b;--acx:#fff;--bd:#e3e6ea;--dg:#d64545;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101316;--card:#1a1f24;--tx:#eef1f4;--mu:#98a1ac;--ac:#2ec28b;--acx:#06281c;--bd:#2a3138;--dg:#ff7a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101316;--card:#1a1f24;--tx:#eef1f4;--mu:#98a1ac;--ac:#2ec28b;--acx:#06281c;--bd:#2a3138;--dg:#ff7a7a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mu);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--mu);margin:0 0 4px}
+input{width:100%;font-size:17px;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+button{font:inherit;cursor:pointer}
+.btn{width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font-weight:600;font-size:16px}
+.ghost{background:none;border:0;color:var(--dg);font-size:13px;padding:4px 6px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;padding:14px 0;border:0;background:none;color:var(--mu);font-size:14px}
+nav button.on{color:var(--ac);font-weight:700}
+.set{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--bd);font-size:15px}
+.set:first-of-type{border-top:0}
+.ex{font-weight:600;margin:10px 0 2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--mu)}
+.mu{color:var(--mu);font-size:13px}.empty{color:var(--mu);text-align:center;padding:18px 0;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:99px;padding:6px 11px;font-size:13px}
+#st{font-size:12px;color:var(--mu);text-align:center;margin-top:8px}
+.ed{color:var(--ac)}
+.chip.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.md[hidden]{display:none}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<main>
+<h1>Gym tracker</h1>
+<div class="sub" id="today"></div>
+<section id="v-log">
+  <div class="card">
+    <h2>Log exercise</h2>
+    <div class="chips" id="mode" style="margin:0 0 12px">
+      <button class="chip on" data-m="s">Strength</button>
+      <button class="chip" data-m="c">Cardio</button>
+    </div>
+    <label for="d">Date</label>
+    <input id="d" type="date" style="margin-bottom:12px">
+    <label for="ex">Exercise</label>
+    <input id="ex" list="exl" placeholder="e.g. Bench press" autocomplete="off">
+    <datalist id="exl"></datalist>
+    <div class="chips" id="chips"></div>
+    <div id="f-str">
+    <div class="row" style="margin-top:12px">
+      <div><label for="w">Weight (kg)</label><input id="w" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Optional"></div>
+      <div><label for="r">Reps</label><input id="r" type="number" inputmode="numeric" min="1" step="1"></div>
+      <div><label for="c">Sets</label><input id="c" type="number" inputmode="numeric" min="1" max="20" step="1" value="1"></div>
+    </div>
+    <div class="chips" id="steps">
+      <button class="chip" data-step="-5">-5 kg</button>
+      <button class="chip" data-step="-2.5">-2.5 kg</button>
+      <button class="chip" data-step="2.5">+2.5 kg</button>
+      <button class="chip" data-step="5">+5 kg</button>
+      <button class="chip" data-step="10">+10 kg</button>
+    </div>
+    </div>
+    <div id="f-car" hidden>
+      <div class="row" style="margin-top:12px">
+        <div><label for="c-m">Minutes</label><input id="c-m" type="number" inputmode="numeric" min="0" step="1"></div>
+        <div><label for="c-s">Seconds</label><input id="c-s" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0"></div>
+        <div><label for="c-k">Distance (km)</label><input id="c-k" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Optional"></div>
+      </div>
+      <button class="chip" id="tm" style="margin-top:10px">Start timer</button>
+    </div>
+    <button class="btn" id="add">Add set</button>
+  </div>
+  <div class="card"><h2 id="tt">Today</h2><div id="tl"></div></div>
+</section>
+<section id="v-plan" hidden>
+  <div class="card">
+    <h2>Plan a workout</h2>
+    <label for="p-d">Date</label>
+    <input id="p-d" type="date" style="margin-bottom:12px">
+    <div class="chips" id="p-mode" style="margin:0 0 12px">
+      <button class="chip on" data-m="s">Strength</button>
+      <button class="chip" data-m="c">Cardio</button>
+    </div>
+    <label for="p-ex">Exercise</label>
+    <input id="p-ex" list="pxl" placeholder="e.g. Squats" autocomplete="off">
+    <datalist id="pxl"></datalist>
+    <div id="p-str">
+      <div class="row" style="margin-top:12px">
+        <div><label for="p-n">Sets</label><input id="p-n" type="number" inputmode="numeric" min="1" max="20" step="1" value="3"></div>
+        <div><label for="p-r">Reps</label><input id="p-r" type="number" inputmode="numeric" min="1" step="1"></div>
+        <div><label for="p-w">Weight (kg)</label><input id="p-w" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Optional"></div>
+      </div>
+    </div>
+    <div id="p-car" hidden>
+      <div class="row" style="margin-top:12px">
+        <div><label for="p-cm">Minutes</label><input id="p-cm" type="number" inputmode="decimal" min="0" step="0.5"></div>
+        <div><label for="p-ck">Distance (km)</label><input id="p-ck" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Optional"></div>
+      </div>
+    </div>
+    <div class="mu" id="p-e" style="margin-top:8px"></div>
+    <button class="btn" id="p-add">Add to plan</button>
+  </div>
+  <div id="pl"></div>
+</section>
+<section id="v-hist" hidden><div id="hl"></div></section>
+<section id="v-stats" hidden>
+  <div class="grid" id="sg"></div>
+  <div class="card" style="margin-top:12px"><h2>Personal bests</h2><div id="pb"></div></div>
+</section>
+<div id="st"></div>
+</main>
+<nav>
+  <button class="on" data-v="log">Log</button>
+  <button data-v="plan">Plan</button>
+  <button data-v="hist">History</button>
+  <button data-v="stats">Stats</button>
+</nav>
+<div id="pmd" class="md" hidden>
+  <div class="sheet">
+    <h2>Edit planned exercise</h2>
+    <label for="pm-d">Date</label>
+    <input id="pm-d" type="date" style="margin-bottom:10px">
+    <label for="pm-ex">Exercise</label>
+    <input id="pm-ex" list="pxl" autocomplete="off" style="margin-bottom:10px">
+    <div id="pm-str">
+      <div class="row">
+        <div><label for="pm-n">Sets</label><input id="pm-n" type="number" inputmode="numeric" min="1" max="20" step="1"></div>
+        <div><label for="pm-r">Reps</label><input id="pm-r" type="number" inputmode="numeric" min="1" step="1"></div>
+        <div><label for="pm-w">Weight (kg)</label><input id="pm-w" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Optional"></div>
+      </div>
+    </div>
+    <div id="pm-car" hidden>
+      <div class="row">
+        <div><label for="pm-cm">Minutes</label><input id="pm-cm" type="number" inputmode="decimal" min="0" step="0.5"></div>
+        <div><label for="pm-ck">Distance (km)</label><input id="pm-ck" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Optional"></div>
+      </div>
+    </div>
+    <div class="mu" id="pm-e" style="margin-top:8px"></div>
+    <button class="btn" id="pm-s">Save changes</button>
+    <button class="btn" id="pm-c" style="background:none;color:var(--mu);border:1px solid var(--bd);margin-top:8px">Cancel</button>
+  </div>
+</div>
+<div id="md" class="md" hidden>
+  <div class="sheet">
+    <h2>Edit set</h2>
+    <label for="m-d">Date</label>
+    <input id="m-d" type="date" style="margin-bottom:10px">
+    <label for="m-ex">Exercise</label>
+    <input id="m-ex" list="exl" autocomplete="off" style="margin-bottom:10px">
+    <div class="row" id="m-car" hidden>
+      <div><label for="m-cm">Minutes</label><input id="m-cm" type="number" inputmode="numeric" min="0" step="1"></div>
+      <div><label for="m-cs">Seconds</label><input id="m-cs" type="number" inputmode="numeric" min="0" max="59" step="1"></div>
+      <div><label for="m-ck">Distance (km)</label><input id="m-ck" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Optional"></div>
+    </div>
+    <div class="row" id="m-str">
+      <div><label for="m-w">Weight (kg)</label><input id="m-w" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Optional"></div>
+      <div><label for="m-r">Reps</label><input id="m-r" type="number" inputmode="numeric" min="1" step="1"></div>
+    </div>
+    <div class="mu" id="m-e" style="margin-top:8px"></div>
+    <button class="btn" id="m-s">Save changes</button>
+    <button class="btn" id="m-c" style="background:none;color:var(--mu);border:1px solid var(--bd);margin-top:8px">Cancel</button>
+  </div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var sets=[],plan=[],ref=null,LS="gym-tracker-v1";
+function iso(d){var z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
+function fmt(s){return new Date(s+"T12:00:00").toLocaleDateString("en-ZA",{weekday:"long",day:"numeric",month:"long"})}
+function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function status(m){$("st").textContent=m}
+function lsGet(){try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return[]}}
+function lsSet(){try{localStorage.setItem(LS,JSON.stringify(sets));localStorage.setItem(LS+"-plan",JSON.stringify(plan))}catch(e){}}
+function save(){
+  lsSet();
+  if(ref){ref.set({sets:sets,plan:plan}).then(function(){status("Saved")}).catch(function(){status("Saved on this device only")})}
+  else status("Saved on this device only");
+}
+function names(){var m={};sets.forEach(function(s){if((s.type==="c")!==(mode==="c"))return;m[s.name]=(m[s.name]||0)+1});return Object.keys(m).sort(function(a,b){return m[b]-m[a]})}
+function render(){
+  var t=iso(new Date());
+  $("today").textContent=fmt(t);
+  var ns=names(),dl=$("exl");dl.textContent="";
+  ns.forEach(function(n){var o=document.createElement("option");o.value=n;dl.appendChild(o)});
+  var ch=$("chips");ch.textContent="";
+  ns.slice(0,6).forEach(function(n){var b=mk("button","chip",n);b.onclick=function(){$("ex").value=n;var l=lastFor(n);if(l&&l.type!=="c"){$("w").value=l.w>0?l.w:"";$("r").value=l.r}else if(l){$("c-m").value=Math.floor(l.t/60);$("c-s").value=l.t%60;$("c-k").value=l.km>0?l.km:""}$("w").focus()};ch.appendChild(b)});
+  // today
+  var tl=$("tl");tl.textContent="";
+  var sd=$("d").value||t;
+  $("tt").textContent=(sd===t)?"Today":fmt(sd);
+  var td=sets.filter(function(s){return s.date===sd});
+  if(!td.length)tl.appendChild(mk("div","empty","No sets logged for this date yet"));
+  else group(td,tl);
+  // history
+  var hl=$("hl");hl.textContent="";
+  var dates=[];sets.forEach(function(s){if(dates.indexOf(s.date)<0)dates.push(s.date)});
+  dates.sort().reverse();
+  if(!dates.length)hl.appendChild(mk("div","empty","Your past workouts will appear here"));
+  dates.forEach(function(d){var c=mk("div","card");c.appendChild(mk("h2","",fmt(d)));hl.appendChild(c)});
+  renderPlan();
+  stats();
+}
+var mode="s",pmode="s",tmr=null,t0=0;
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function pdesc(p){
+  if(p.type==="c")return fmtT(p.t)+(p.km>0?" | "+p.km+" km":"");
+  return p.n+" x "+p.r+" reps"+(p.w>0?" @ "+p.w+" kg":"");
+}
+function logPlan(p){
+  var td=iso(new Date()),d=p.date>td?td:p.date;
+  if(p.type==="c")sets.push({id:uid(),date:d,name:p.name,type:"c",t:p.t,km:p.km||0});
+  else for(var i=0;i<p.n;i++)sets.push({id:uid()+i,date:d,name:p.name,w:p.w||0,r:p.r});
+  plan=plan.filter(function(q){return q.id!==p.id});
+}
+var pediting=null;
+function openPlanEdit(p){
+  pediting=p;
+  $("pm-d").value=p.date;$("pm-ex").value=p.name;
+  var cc=p.type==="c";$("pm-str").hidden=cc;$("pm-car").hidden=!cc;
+  if(cc){$("pm-cm").value=Math.round(p.t/60*100)/100;$("pm-ck").value=p.km>0?p.km:""}
+  else{$("pm-n").value=p.n;$("pm-r").value=p.r;$("pm-w").value=p.w>0?p.w:""}
+  $("pm-e").textContent="";$("pmd").hidden=false;
+}
+function closePlanEdit(){pediting=null;$("pmd").hidden=true}
+$("pm-c").onclick=closePlanEdit;
+$("pmd").onclick=function(e){if(e.target===$("pmd"))closePlanEdit()};
+$("pm-s").onclick=function(){
+  if(!pediting)return;
+  var n=$("pm-ex").value.trim(),d=$("pm-d").value;
+  if(!n||!d){$("pm-e").textContent="Enter the date and exercise";return}
+  if(pediting.type==="c"){
+    var m=parseFloat($("pm-cm").value)||0,k=parseFloat($("pm-ck").value)||0;
+    if(m<=0||k<0){$("pm-e").textContent="Enter the minutes planned";return}
+    pediting.t=Math.round(m*60);pediting.km=k;
+  }else{
+    var ns=parseInt($("pm-n").value,10),r=parseInt($("pm-r").value,10),w=parseFloat($("pm-w").value)||0;
+    if(!(ns>=1)||!(r>=1)||w<0){$("pm-e").textContent="Enter the sets and reps planned";return}
+    pediting.n=Math.min(ns,20);pediting.r=r;pediting.w=w;
+  }
+  pediting.name=n;pediting.date=d;
+  closePlanEdit();save();render();
+};
+function renderPlan(){
+  var pl=$("pl");pl.textContent="";
+  var dl=$("pxl");dl.textContent="";
+  var all={};sets.forEach(function(s){all[s.name]=1});plan.forEach(function(p){all[p.name]=1});
+  Object.keys(all).sort().forEach(function(n){var o=document.createElement("option");o.value=n;dl.appendChild(o)});
+  if(!plan.length){pl.appendChild(mk("div","empty","No workouts planned yet"));return}
+  var ds=[];plan.forEach(function(p){if(ds.indexOf(p.date)<0)ds.push(p.date)});ds.sort();
+  ds.forEach(function(d){
+    var c=mk("div","card");
+    var h=mk("div","set");h.appendChild(mk("h2","",fmt(d)));h.style.paddingTop="0";
+    var la=mk("button","ghost ed","Log all");
+    la.onclick=function(){plan.filter(function(p){return p.date===d}).forEach(logPlan);save();render()};
+    h.appendChild(la);c.appendChild(h);
+    plan.filter(function(p){return p.date===d}).forEach(function(p){
+      var r=mk("div","set");
+      var tx=mk("span","");tx.appendChild(mk("b","",p.name));tx.appendChild(document.createElement("br"));tx.appendChild(mk("span","mu",pdesc(p)));
+      r.appendChild(tx);
+      var bx=mk("span");
+      var lg=mk("button","ghost ed","Log");lg.onclick=function(){logPlan(p);save();render()};
+      var pe=mk("button","ghost ed","Edit");pe.onclick=function(){openPlanEdit(p)};
+      var x=mk("button","ghost","Remove");x.onclick=function(){plan=plan.filter(function(q){return q.id!==p.id});save();render()};
+      bx.appendChild(lg);bx.appendChild(pe);bx.appendChild(x);r.appendChild(bx);c.appendChild(r);
+    });
+    pl.appendChild(c);
+  });
+}
+function fmtT(t){var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;if(h>0)return h+" h "+m+" min";return m>0?m+" min"+(s?" "+s+" s":""):s+" s"}
+function desc(s,k){
+  if(s.type==="c"){var o="Session "+k+": "+fmtT(s.t);if(s.km>0){var p=s.t/60/s.km,pm=Math.floor(p),ps=Math.round((p-pm)*60);if(ps===60){pm++;ps=0}o+=" | "+s.km+" km ("+pm+":"+("0"+ps).slice(-2)+" min/km)"}return o}
+  return "Set "+k+": "+(s.w>0?s.w+" kg x "+s.r:s.r+" reps");
+}
+var editing=null;
+function openEdit(s){
+  editing=s;
+  $("m-d").value=s.date;$("m-d").max=iso(new Date());
+  $("m-ex").value=s.name;
+  var cc=s.type==="c";$("m-str").hidden=cc;$("m-car").hidden=!cc;
+  if(cc){$("m-cm").value=Math.floor(s.t/60);$("m-cs").value=s.t%60;$("m-ck").value=s.km>0?s.km:""}
+  else{$("m-w").value=s.w>0?s.w:"";$("m-r").value=s.r}
+  $("m-e").textContent="";$("md").hidden=false;
+}
+function closeEdit(){editing=null;$("md").hidden=true}
+$("m-c").onclick=closeEdit;
+$("md").onclick=function(e){if(e.target===$("md"))closeEdit()};
+$("m-s").onclick=function(){
+  if(!editing)return;
+  var n=$("m-ex").value.trim(),d=$("m-d").value;
+  if(editing.type==="c"){
+    var t=(parseInt($("m-cm").value,10)||0)*60+(parseInt($("m-cs").value,10)||0),k=parseFloat($("m-ck").value)||0;
+    if(!n||t<1||k<0||!d||d>iso(new Date())){$("m-e").textContent="Check the date, exercise and duration";return}
+    editing.name=n;editing.t=t;editing.km=k;editing.date=d;
+  }else{
+    var w=parseFloat($("m-w").value)||0,r=parseInt($("m-r").value,10);
+    if(!n||isNaN(r)||r<1||w<0||!d||d>iso(new Date())){$("m-e").textContent="Check the date, exercise and reps";return}
+    editing.name=n;editing.w=w;editing.r=r;editing.date=d;
+  }
+  closeEdit();save();render();
+};
+function lastFor(n){for(var i=sets.length-1;i>=0;i--)if(sets[i].name===n)return sets[i];return null}
+function group(list,box){
+  var order=[];list.forEach(function(s){if(order.indexOf(s.name)<0)order.push(s.name)});
+  order.forEach(function(n){
+    box.appendChild(mk("div","ex",n));
+    var k=0;
+    list.filter(function(s){return s.name===n}).forEach(function(s){
+      k++;
+      var r=mk("div","set");
+      r.appendChild(mk("span","",desc(s,k)));
+      var bx=mk("span");
+      var ed=mk("button","ghost ed","Edit");
+      ed.onclick=function(){openEdit(s)};
+      var x=mk("button","ghost","Delete");
+      x.onclick=function(){sets=sets.filter(function(q){return q.id!==s.id});save();render()};
+      bx.appendChild(ed);bx.appendChild(x);r.appendChild(bx);box.appendChild(r);
+    });
+  });
+}
+function stats(){
+  var now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now);mon.setDate(now.getDate()-dow);
+  var ms=iso(mon);
+  var wk=sets.filter(function(s){return s.date>=ms});
+  var days={};wk.forEach(function(s){days[s.date]=1});
+  var vol=wk.reduce(function(a,s){return a+(s.type==="c"?0:s.w*s.r)},0);var ct=0,ckm=0;wk.forEach(function(s){if(s.type==="c"){ct+=s.t;ckm+=s.km||0}});
+  var all={};sets.forEach(function(s){all[s.date]=1});
+  var g=$("sg");g.textContent="";
+  [[Object.keys(days).length,"Workouts this week"],[wk.filter(function(s){return s.type!=="c"}).length,"Sets this week"],[Math.round(vol).toLocaleString("en-ZA")+" kg","Volume this week"],[fmtT(ct),"Cardio time this week"],[ckm.toFixed(1)+" km","Cardio distance this week"],[Object.keys(all).length,"Workout days in total"]].forEach(function(a){
+    var d=mk("div","stat");d.appendChild(mk("b","",a[0]));d.appendChild(mk("span","",a[1]));g.appendChild(d)});
+  var pb=$("pb");pb.textContent="";
+  var best={};sets.forEach(function(s){var b=best[s.name];if(s.type==="c"){if(!b||s.t>b.t)best[s.name]=s;return}if(!b||s.w>b.w||(s.w===b.w&&s.r>b.r))best[s.name]=s});
+  var ks=Object.keys(best).sort();
+  if(!ks.length)pb.appendChild(mk("div","empty","No data yet"));
+  ks.forEach(function(k){var r=mk("div","set");r.appendChild(mk("span","",k));r.appendChild(mk("span","mu",(best[k].type==="c"?"Longest "+fmtT(best[k].t):(best[k].w>0?best[k].w+" kg x "+best[k].r:best[k].r+" reps"))+" ("+best[k].date+")"));pb.appendChild(r)});
+}
+$("add").onclick=function(){
+  if(mode==="c"){
+    var cn=$("ex").value.trim(),cm=parseInt($("c-m").value,10)||0,cs=parseInt($("c-s").value,10)||0,ck=parseFloat($("c-k").value)||0,ct=cm*60+cs;
+    if(!cn||ct<1||cs>59||ck<0){status("Enter an exercise and a duration");return}
+    sets.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$("d").value||iso(new Date()),name:cn,type:"c",t:ct,km:ck});
+    save();render();$("c-m").value="";$("c-s").value="";$("c-k").value="";return;
+  }
+  var n=$("ex").value.trim(),w=parseFloat($("w").value)||0,r=parseInt($("r").value,10),c=parseInt($("c").value,10)||1;
+  if(!n||isNaN(r)||r<1||w<0){status("Enter an exercise and reps");return}
+  c=Math.min(Math.max(c,1),20);
+  var dt=$("d").value||iso(new Date());
+  for(var i=0;i<c;i++)sets.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)+i,date:dt,name:n,w:w,r:r});
+  save();render();$("r").value="";$("c").value="1";
+};
+document.querySelectorAll("nav button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});
+    ["log","plan","hist","stats"].forEach(function(v){$("v-"+v).hidden=(v!==b.dataset.v)});
+  };
+});
+document.querySelectorAll("#steps .chip").forEach(function(b){
+  b.onclick=function(){
+    var cur=parseFloat($("w").value)||0,nx=Math.max(0,cur+parseFloat(b.dataset.step));
+    $("w").value=nx;
+  };
+});
+document.querySelectorAll("#mode .chip").forEach(function(b){
+  b.onclick=function(){
+    mode=b.dataset.m;
+    document.querySelectorAll("#mode .chip").forEach(function(x){x.classList.toggle("on",x===b)});
+    $("f-str").hidden=(mode==="c");$("f-car").hidden=(mode!=="c");
+    $("add").textContent=(mode==="c")?"Add cardio session":"Add set";
+    $("ex").value="";render();
+  };
+});
+$("tm").onclick=function(){
+  if(tmr===null){
+    t0=Date.now();$("tm").textContent="Stop timer 0:00";
+    tmr=setInterval(function(){var e=Math.floor((Date.now()-t0)/1000);$("tm").textContent="Stop timer "+Math.floor(e/60)+":"+("0"+e%60).slice(-2)},500);
+  }else{
+    clearInterval(tmr);tmr=null;
+    var e=Math.round((Date.now()-t0)/1000);
+    $("c-m").value=Math.floor(e/60);$("c-s").value=e%60;$("tm").textContent="Start timer";
+  }
+};
+$("d").value=iso(new Date());$("d").max=iso(new Date());
+$("p-d").value=iso(new Date());$("p-d").min=iso(new Date());
+$("p-d").onchange=function(){if(!$("p-d").value)$("p-d").value=iso(new Date())};
+document.querySelectorAll("#p-mode .chip").forEach(function(b){
+  b.onclick=function(){
+    pmode=b.dataset.m;
+    document.querySelectorAll("#p-mode .chip").forEach(function(x){x.classList.toggle("on",x===b)});
+    $("p-str").hidden=(pmode==="c");$("p-car").hidden=(pmode!=="c");
+    $("p-e").textContent="";
+  };
+});
+$("p-add").onclick=function(){
+  var n=$("p-ex").value.trim(),d=$("p-d").value||iso(new Date()),it;
+  if(!n){$("p-e").textContent="Enter an exercise";return}
+  if(pmode==="c"){
+    var m=parseFloat($("p-cm").value)||0,k=parseFloat($("p-ck").value)||0;
+    if(m<=0||k<0){$("p-e").textContent="Enter the minutes planned";return}
+    it={id:uid(),date:d,name:n,type:"c",t:Math.round(m*60),km:k};
+  }else{
+    var ns=parseInt($("p-n").value,10),r=parseInt($("p-r").value,10),w=parseFloat($("p-w").value)||0;
+    if(!(ns>=1)||!(r>=1)||w<0){$("p-e").textContent="Enter the sets and reps planned";return}
+    it={id:uid(),date:d,name:n,n:Math.min(ns,20),r:r,w:w};
+  }
+  plan.push(it);$("p-e").textContent="";
+  save();render();$("p-ex").value="";
+};
+$("d").onchange=function(){if(!$("d").value)$("d").value=iso(new Date());render()};
+sets=lsGet();try{plan=JSON.parse(localStorage.getItem(LS+"-plan")||"[]")}catch(e){plan=[]}render();
+// Cloud sync via private per-user storage when available
+var done=false;
+setTimeout(function(){if(!done)status("Saved on this device only")},10000);
+(async function(){
+  try{
+    if(!window.claude)return;
+    var db=await claude.use("db"),user=await claude.use("user");
+    if(!db||!user)return;
+    var id=await user.id();if(!id)return;
+    ref=db.collection("data/users/"+id).doc("gym");
+    var snap=await ref.get();done=true;
+    if(snap.exists){
+      var remote=(snap.data()||{}).sets||[];
+      var seen={};sets.forEach(function(s){seen[s.id]=1});
+      remote.forEach(function(s){if(!seen[s.id])sets.push(s)});
+      var rp=(snap.data()||{}).plan||[],pseen={};plan.forEach(function(p){pseen[p.id]=1});rp.forEach(function(p){if(!pseen[p.id])plan.push(p)});
+      sets.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+      lsSet();render();
+    }
+    if(sets.length||plan.length)ref.set({sets:sets,plan:plan}).catch(function(){});
+    status("Synced");
+  }catch(e){}
+})();
+})();
+</script>
+</body>
+</html>
